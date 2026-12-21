@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
-from . import (agent_connector_calls, agent_registration, baileys_install, google_packages,
+from . import (agent_connector_calls, agent_registration, baileys_install, google_packages, local_only,
                languages, last_run, own_node, private_files, relay_link, run_report, secret_dialog,
                sources, wilma_egress, wilma_hosted)
 from .config import Config
@@ -37,7 +37,7 @@ DEFAULT_CONFIG = Path.home() / ".family" / "config.yaml"
 CHECK_ITEMS = (
     ("config", "Config file"), ("recipients", "Recipients"), ("language", "Language {}"),
     ("gateway-sends", "Brief sending"), ("gmail-sends", "Brief sending"),
-    ("claude", "Claude"), ("codex", "Codex"),
+    ("claude", "Claude"), ("codex", "Codex"), ("local", "Local model"), ("local-only", "Local-only mode"),
     ("gateway", "AI gateway"), ("gateway-key", "Gateway Key"),
     *(item for s in sources.ALL for item in s.doctor_items().items()),
     ("whatsapp-library", "WhatsApp library"),
@@ -181,7 +181,10 @@ def health_checks(config: str | None, skip_llm: bool = False, show: bool = False
         return results
     add(OK, "config", f"{cfg_path}, {len(cfg.kids)} kids, "
         f"Brief goes to {', '.join(r.address for r in cfg.email.to) or '(no recipients set)'}")
-    if not cfg.email.to:
+    if local_only.ENFORCED:
+        from . import local_delivery
+        add(OK, "local-only", f"on: the Brief is saved to {local_delivery.folder(cfg)}, and nothing is mailed")
+    elif not cfg.email.to:
         add(FAIL, "recipients", "email.to is empty, so nobody gets the Brief")
     weekend = cfg.weekend_events.enabled
     for language in dict.fromkeys([*cfg.brief_languages(), *(cfg.weekend_languages() if weekend else [])]):
@@ -190,7 +193,7 @@ def health_checks(config: str | None, skip_llm: bool = False, show: bool = False
 
     # How the Brief is sent: through the gateway (ADR 0032), or from the Household's own Gmail
     # (ADR 0034); then the AI that writes it, then the Sources it's written from.
-    if cfg.email.enabled:
+    if cfg.email.enabled and not local_only.ENFORCED:
         if cfg.sends_from_gmail():
             _check_gmail_sends(cfg, add)
         else:
@@ -214,6 +217,8 @@ def health_checks(config: str | None, skip_llm: bool = False, show: bool = False
             _check_sign_in_after_update(add)
     if entries.offered():
         _check_entries(add)
+    if local_only.ENFORCED:
+        return results
     _check_updates(config, add)
     # Whether the evening run sends its Run Report, and when it last did (ADR 0048). Always OK:
     # off is the family's choice, and a report not sent goes with the next run's.

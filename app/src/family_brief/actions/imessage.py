@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 
+from .. import local_only
 from ..system import imessage_macos
 
 log = logging.getLogger(__name__)
@@ -28,6 +29,8 @@ def _chunk(text: str, limit: int = MAX_CHARS) -> list[str]:
 
 def send(recipients: list[str], body: str) -> None:
     """Raises unless at least one recipient got the whole body."""
+    if local_only.ENFORCED:  # osascript is allowed, for dialogs, so the hook can't tell this one
+        raise local_only.Blocked("local-only mode sends no iMessage")
     if not recipients:
         raise RuntimeError("no iMessage recipients configured")
     failed: set[str] = set()

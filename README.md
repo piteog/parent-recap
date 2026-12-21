@@ -1,5 +1,7 @@
 <img src="docs/brand/parent-recap-mark.svg" width="72" height="72" alt="" />
 
+> **This is a local-only fork.** Nothing leaves your network but the sign-ins to the Sources you read. Don't use the install line below, which installs upstream: see [LOCAL_ONLY.md](LOCAL_ONLY.md).
+
 # Parent Recap
 
 <sub>by Kinlace</sub>

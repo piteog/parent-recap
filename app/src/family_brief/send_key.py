@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from . import gateway, install_record
+from . import gateway, install_record, local_only
 from .system import secrets
 
 if TYPE_CHECKING:
@@ -61,7 +61,7 @@ def confirms(cfg: Config) -> bool:
     """Whether the Household's Recipients confirm their address: not with the gateway as the AI,
     not while its own Gmail sends the Brief (ADR 0034), and not for a Hosted Household, whose key
     the sign-up made bound to nobody (ADR 0031)."""
-    return may_request(cfg) and not cfg.sends_from_gmail() and not cfg.hosted
+    return not local_only.ENFORCED and may_request(cfg) and not cfg.sends_from_gmail() and not cfg.hosted
 
 
 def ensure(cfg: Config, resend: bool = False, ask: bool = True) -> Status:

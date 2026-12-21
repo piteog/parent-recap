@@ -57,7 +57,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from . import secret_dialog, setup_ai, setup_gmail, setup_wilma, sources
+from . import local_only, secret_dialog, setup_ai, setup_gmail, setup_wilma, sources
 from .config import Config, LLMConfig
 from .setup_ai import CLAUDE_WINDOW, setup_token_window
 from .setup_report import KEYCHAIN_WARNING, PLAIN_TERMINAL, program, report
@@ -171,6 +171,9 @@ def _newest_first(source: sources.Source, func: Step) -> Step:
     same terminal, with what it was given. When the update can't be done the step says so, in
     the Household's language, and nothing is asked, sent to the Source or saved. What the update
     says while it works goes to stderr: the step's one line of JSON is all there is on stdout."""
+    if local_only.ENFORCED:  # an update would put upstream's release in this fork's place
+        return func
+
     def step(args: argparse.Namespace) -> int:
         from . import update
         outcome = update.before_adding(

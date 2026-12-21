@@ -35,7 +35,7 @@ import pytest
 import time_machine
 import yaml
 
-from family_brief import __main__ as cli, gateway, slept, tools, wilma_egress
+from family_brief import __main__ as cli, gateway, local_only, slept, tools, wilma_egress
 from family_brief.collectors import local_files
 from family_brief.collectors.base import CalendarEvent, Message
 from family_brief.llm import retry
@@ -61,6 +61,14 @@ GOLDEN_DIR = Path(__file__).parent / "golden"
 
 
 REAL_RUN = subprocess.run  # before the harness fakes it
+
+
+@pytest.fixture(autouse=True)
+def _upstream_s_program(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Local-only mode (local_only.py) is off for upstream's tests, which test the features it
+    refuses with everything outside faked, and on for its own (test_local_only.py)."""
+    if "local_only" not in Path(str(request.node.path)).name:
+        monkeypatch.setattr(local_only, "ENFORCED", False)
 
 
 @pytest.fixture(autouse=True)

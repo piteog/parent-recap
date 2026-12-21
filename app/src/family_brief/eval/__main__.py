@@ -317,8 +317,8 @@ def evaluate(cases: list[Case], args: argparse.Namespace, backend: str, language
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m family_brief.eval", description=__doc__.split("\n\n")[0])
-    p.add_argument("--backend", default="claude",
-                   help="claude, codex, or both as claude,codex (one scorecard each)")
+    p.add_argument("--backend", default="local",
+                   help="local, which is all local-only mode runs, or upstream's claude and codex")
     p.add_argument("--model", default=None,
                    help=f"model name passed to the backend (default: its own), or several as "
                         f"{DEFAULT_MODEL},claude-haiku-5-5 to score them side by side")
@@ -342,8 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
     backends = args.backend.split(",")
-    if not set(backends) <= {"claude", "codex"}:
-        p.error(f"unknown backend in {args.backend!r}: use claude, codex or claude,codex")
+    if not set(backends) <= {"claude", "codex", "local"}:
+        p.error(f"unknown backend in {args.backend!r}: use claude, codex, local or claude,codex")
     if len(backends) > 1 and (args.model or args.compare):
         p.error("--model and --compare name one backend's model or run; give a single --backend")
     languages = args.language.split(",")

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Literal
 from zoneinfo import ZoneInfo
 
-from . import (ai_filter, gateway, held_back, languages, last_run, llm, personal_notes, private_files, render,
+from . import (ai_filter, gateway, held_back, languages, last_run, llm, local_only, personal_notes, private_files, render,
                run_report, school_hours, slept, week_ahead, wilma_egress)
 from . import sources as source_registry
 from .actions import archive, calendar as calendar_action, email as email_action, imessage
@@ -245,6 +245,8 @@ def wait_for_network(timeout_seconds: int = NETWORK_WAIT, probe_host: str = "api
     wake-from-sleep case where launchd fires before Wi-Fi has reconnected: every networked
     Source read then fails. With no network at all, the Brief comes that much later."""
     import socket
+    if not probe_host:  # the model is on this network
+        return
     deadline = time.time() + timeout_seconds
     delay = 1
     while time.time() < deadline:
@@ -599,7 +601,7 @@ def _update_folder(cfg: Config, options: Options) -> Path | None:
     """Parent Recap's folder where tonight's Brief says what the evening's update did (#916): only
     on a family's own Mac or PC, where the program updates itself (ADR 0047, ADR 0052), and not
     in the setup page's Brief or the demo's."""
-    if cfg.hosted or options.preview or options.first or options.demo or \
+    if local_only.ENFORCED or cfg.hosted or options.preview or options.first or options.demo or \
             profile.current().system not in ("macos", "windows"):
         return None
     from . import own_node
@@ -1070,6 +1072,6 @@ def _how_started(options: Options, by_hand: bool, caught_up: bool) -> str:
 def _updates_after(cfg: Config, options: Options, by_hand: bool, caught_up: bool,
                    ended: _Ended) -> bool:
     """Whether the program's update follows this run (run_unless_caught_up's `then`)."""
-    if not options.scheduled or by_hand or cfg.hosted or options.first or options.preview:
+    if local_only.ENFORCED or not options.scheduled or by_hand or cfg.hosted or options.first or options.preview:
         return False
     return ended.night == "sent" or (ended.night == "quiet" and not caught_up)

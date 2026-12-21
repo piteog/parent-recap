@@ -15,7 +15,7 @@ from email.utils import formatdate
 from typing import TYPE_CHECKING
 
 from .. import gateway as api
-from .. import send_key
+from .. import local_delivery, local_only, send_key
 from ..system import secrets
 
 if TYPE_CHECKING:
@@ -58,6 +58,9 @@ def send(cfg: Config, subject: str, body_text: str, to_addrs: list[str],
     if not to_addrs:
         log.warning("email: no recipients configured")
         return
+    if local_only.ENFORCED:
+        local_delivery.save(cfg, subject, body_text, body_html, to_addrs, attachments)
+        return
     if cfg.sends_from_gmail():
         gmail(cfg.gmail.username or "", subject, body_text, to_addrs, body_html, attachments)
         return
@@ -77,7 +80,7 @@ def write_to(cfg: Config) -> str | None:
     """Where a Recipient writes instead of replying, when the Brief comes from the gateway's
     address, which nobody reads: the setup parent, the first Recipient. None when the Household's
     own Gmail sends it, which a reply reaches."""
-    if cfg.sends_from_gmail() or not cfg.email.to:
+    if local_only.ENFORCED or cfg.sends_from_gmail() or not cfg.email.to:
         return None
     return cfg.email.to[0].address
 

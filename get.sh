@@ -19,6 +19,11 @@
 # Safe to run again: that is how an install updates, and the page resumes where setup got to.
 set -euo pipefail
 
+# This fork is local-only (LOCAL_ONLY.md): this script downloads upstream's release, which isn't.
+echo "This fork isn't installed with get.sh, which downloads upstream's release. Run ./install.sh" >&2
+echo "from your copy of the fork instead (LOCAL_ONLY.md)." >&2
+exit 1
+
 REPO="kinlace/parent-recap"
 TARGET="${PARENT_RECAP_HOME:-$HOME/ParentRecap}"
 PLUGIN="$TARGET/plugin"

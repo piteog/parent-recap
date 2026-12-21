@@ -33,7 +33,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import install_record, llm
+from . import install_record, llm, local_only
 from .system import profile, profile_macos, profile_windows
 
 NAME = "parent-recap"
@@ -362,6 +362,8 @@ def has_command(python: Path) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    if local_only.ENFORCED:  # Claude and Codex would read the family's messages through it
+        return 0
     if len(argv) != 2 or argv[0] != "install":
         print("Usage: python -m family_brief.agent_registration install <install folder>", file=sys.stderr)
         return 2

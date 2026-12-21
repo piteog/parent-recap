@@ -7,7 +7,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from . import sources
+from . import local_only, sources
 from .brief_text import Language
 # The sections of the Sources in folders of their own (ADR 0051), listed in Config below.
 from .sources.fi.eepos.config import EeposConfig
@@ -205,7 +205,9 @@ class LLMConfig(BaseModel):
     # claude: `claude -p`, signed in with a Claude Pro/Max subscription
     # codex:  `codex exec`, signed in with a ChatGPT account
     # gateway: the maintainers' gateway, called with the Gateway Key in the Keychain (ADR 0014)
-    backend: Literal["claude", "codex", "gateway"] = "claude"
+    # local:  a model on the Household's own network, through Ollama: the only one in local-only mode
+    backend: Literal["claude", "codex", "gateway", "local"] = Field(
+        default_factory=lambda: "local" if local_only.ENFORCED else "claude")
     model: str | None = None
     timeout_seconds: int = 300
     # Default: the codex bundled in Codex.app / ChatGPT.app, then PATH, the usual folders and the
@@ -213,6 +215,11 @@ class LLMConfig(BaseModel):
     codex_path: str | None = None
     # Where the gateway backend sends its calls; it adds /v1/messages.
     gateway_url: str = "https://gateway.parentrecap.com"
+    # Where Ollama answers, the model it runs (unless `model` names one), and the most context, in
+    # tokens, a night may take.
+    local_url: str = "http://127.0.0.1:11434"
+    local_model: str = "gemma4:12b-it-qat"
+    local_context: int = 32768
 
     @field_validator("backend", mode="before")
     @classmethod
@@ -362,6 +369,8 @@ class Config(BaseModel):
 
     def brief_recipients_by_language(self) -> dict[Language, list[str]]:
         """The Brief's addresses grouped by the language they read, the first Recipient's first."""
+        if local_only.ENFORCED and not self.email.to:  # it is saved to a folder, so it needs no address
+            return {self.summary_language: ["household"]}
         return self._by_language(self.email.to)
 
     def weekend_recipients(self) -> list[Recipient]:
@@ -410,13 +419,13 @@ class Config(BaseModel):
         """Whether the Brief, its first one and Weekend Picks go from the Household's own Gmail
         instead of the gateway: turned on, and still offered. With the gateway as the AI it goes
         through the gateway again, whatever `email.from_gmail` says."""
-        return self.email.from_gmail and self.may_send_from_gmail()
+        return not local_only.ENFORCED and self.email.from_gmail and self.may_send_from_gmail()
 
     def sends_run_report(self) -> bool:
         """Whether the evening run sends its Run Report to the gateway (ADR 0048): as
         `run_report.enabled` says, or, when it says nothing, unless the Brief goes from the
         Household's own Gmail. A Hosted Household sends none: its status is read on the server."""
-        if self.hosted:
+        if self.hosted or local_only.ENFORCED:
             return False
         if self.run_report.enabled is not None:
             return self.run_report.enabled
@@ -435,4 +444,7 @@ class Config(BaseModel):
             )
         with path.open(encoding="utf-8") as f:
             data = yaml.safe_load(f)
-        return cls.model_validate(data)
+        cfg = cls.model_validate(data)
+        if found := local_only.problems(cfg):
+            raise ValueError("local-only mode: " + "; ".join(found))
+        return cfg

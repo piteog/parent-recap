@@ -7,11 +7,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..config import Config, LLMConfig
-from . import claude, codex, gateway
+from . import claude, codex, gateway, local
 from .backend import Backend, Finding, LLMReply  # noqa: F401  the package's interface
 from .retry import BUSY_PAUSES, CALL_BUDGET  # noqa: F401
 
-_ADAPTERS = {"claude": claude.Claude, "codex": codex.Codex, "gateway": gateway.Gateway}
+_ADAPTERS = {"claude": claude.Claude, "codex": codex.Codex, "gateway": gateway.Gateway, "local": local.Local}
 
 
 def for_llm(llm: LLMConfig) -> Backend:

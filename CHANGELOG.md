@@ -2,6 +2,10 @@
 
 What changes for families in each release, collected from the `What changes for families:` line of every PR merged since the previous release (see [Reviews](CONTRIBUTING.md#reviews)).
 
+## v2026.12.21.1 — 2026-12-21
+
+- This fork is local-only: a model on your own network writes the Brief, it is saved to a folder, and connections to anything but your own network and the Sources are refused ([LOCAL_ONLY.md](LOCAL_ONLY.md)).
+
 ## 0.29.0 · 2026-12-21
 
 ### Added

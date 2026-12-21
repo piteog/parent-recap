@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from . import failure, install_record, versions
+from . import failure, install_record, local_only, versions
 from .system import profile
 
 WILMA_PACKAGE = "@wilm-ai/wilma-cli"
@@ -198,7 +198,7 @@ def wilma() -> list[str] | None:
     """The command that runs the installed wilma CLI on the pinned Node, or None without
     either."""
     program, cli = node(), wilma_cli()
-    return [str(program), str(cli)] if program and cli else None
+    return [str(program), *local_only.node_flags(), str(cli)] if program and cli else None
 
 
 def wilma_env(config: Path | None = None) -> dict[str, str]:

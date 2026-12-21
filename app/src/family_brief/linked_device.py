@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import baileys_install, own_node, private_files, versions
+from . import baileys_install, local_only, own_node, private_files, versions
 from .system import jobs
 
 if TYPE_CHECKING:
@@ -91,7 +91,7 @@ def _command(mode: str, log: Path, timeout: int | None = None) -> list[str] | No
     if node is None or baileys_install.installed_version() is None:
         return None
     # Through `app`, so the always-running job names the same program after an update (ADR 0047).
-    out = [str(node), str(versions.stable(PROGRAM)), mode, "--modules", str(baileys_install.folder()),
+    out = [str(node), *local_only.node_flags(), str(versions.stable(PROGRAM)), mode, "--modules", str(baileys_install.folder()),
            "--auth", str(auth_folder()), "--log", str(log)]
     if mode == "follow":
         out += ["--picked", str(picked_file()), "--store", str(store()), "--status", str(status_file())]

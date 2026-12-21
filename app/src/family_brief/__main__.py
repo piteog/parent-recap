@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from .actions import calendar as calendar_action
-from . import languages, llm, private_files, run_lock
+from . import languages, llm, local_only, private_files, run_lock
 from . import run as evening
 from . import sources as source_registry
 from .brief import to_archive
@@ -180,6 +180,9 @@ def main() -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     args = p.parse_args()
+    if why := local_only.refused(args.cmd, getattr(args, "step", None)):
+        print(why, file=sys.stderr)
+        return 2
     private_files.restrict_new_files()  # archives, logs and diagnostics hold the Household's messages
     return args.func(args)
 

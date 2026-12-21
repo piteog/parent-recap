@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 import requests
 from icalendar import Calendar
 
+from . import local_only
 from .collectors.base import retry_once_on_timeout
 
 LOOKAHEAD_DAYS = 14
@@ -37,6 +38,7 @@ def download(url: str, what: str = "the calendar link") -> str:
     requests and urllib3 always write it, which a server decodes to the same keys."""
     url = normalize_url(url)
     host = urlsplit(url).hostname or what
+    local_only.allow_calendar(url)
     try:
         r = retry_once_on_timeout(lambda: requests.get(url, timeout=30),
                                   (requests.Timeout,), f"{what} {host}")
